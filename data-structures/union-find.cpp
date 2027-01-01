@@ -5,41 +5,40 @@ class UF {
 private: 
     int size;
     vector<int> parent;
+
 public:
     UF(int n) {
         size = n;
+        // +ve value: parent index
+        // -ve value: root node and size of the component
         parent = vector<int>(size, -1);
     }
     
     int ds_find(int x) {
         if(parent[x] < 0)
             return x;
-        return parent[x] = ds_find(parent[x]);
+        return parent[x] = ds_find(parent[x]); // path compression
     }
     
-    void ds_union(int x, int y) {
-        int par_x = ds_find(x);
-        int par_y = ds_find(y);
+    bool ds_union(int x, int y) {
+        int px = ds_find(x);
+        int py = ds_find(y);
 
-        if(par_x == par_y)
-            return ;
+        if(px == py)
+            return false;
 
-        int val_x = parent[par_x];
-        int val_y = parent[par_y];
-        
-        if(val_x <= val_y) {
-            parent[par_y] = par_x;
-            parent[par_x] = -1 * (abs(val_x) + abs(val_y));
-        }
-        else {
-            parent[par_x] = par_y;
-            parent[par_y] = -1 * (abs(val_x) + abs(val_y));
-        }
+        // -ve sizes: keep the larger component as the parent
+        if (parent[px] > parent[py]) 
+            swap(px, py);
+
+        parent[px] += parent[py];
+        parent[py] = px;
+        return true;
     }
 
     int no_of_ds() {
         int c = 0;
-        for(int i=0; i<size; i++) {
+        for(int i = 0; i < size; i++) {
             if(parent[i] < 0)
                 c++;
         }
@@ -47,18 +46,44 @@ public:
     }
     
     int largest_ds() {
-        int ans = INT_MAX;
-        for(int i=0; i<size; i++) {
-            if(parent[i] < ans)
-                ans = parent[i];
+        int ans = 0;
+        for(int i = 0; i < size; i++) {
+            if(parent[i] < 0)
+                ans = max(ans, abs(parent[i]));
         }
         return ans;
     }
     
     void print_parent() {
-        for(int i=0; i<size; i++)
+        for(int i = 0; i < size; i++)
             cout<<parent[i]<<" ";
         cout<<endl;
     }
-    
 };
+
+int main() {
+    UF uf(5);
+
+    uf.ds_union(1, 2);
+    uf.ds_union(0, 1);
+    uf.ds_union(2, 0);
+    uf.ds_union(3, 4);
+
+    uf.print_parent();
+    cout<<"Components: "<<uf.no_of_ds()<<"\n";
+    cout<<"Largest size: "<<uf.largest_ds()<<"\n";
+
+    return 0;
+}
+
+/*
+Dry run (n = 5):
+Init:          parent = [-1, -1, -1, -1, -1]
+union(1, 2):   parent = [-1, -2,  1, -1, -1]   // {1, 2} rooted at 1, size 2
+union(0, 1):   parent = [ 1, -3,  1, -1, -1]   // swap -> {0, 1, 2} rooted at 1, size 3
+union(2, 0):   parent = [ 1, -3,  1, -1, -1]   // already in component 1, no-op
+union(3, 4):   parent = [ 1, -3,  1, -2,  3]   // {3, 4} rooted at 3, size 2
+
+no_of_ds()   -> 2
+largest_ds() -> 3
+*/
